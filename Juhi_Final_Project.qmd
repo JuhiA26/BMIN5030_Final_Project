@@ -22,7 +22,7 @@ When speaking to **Dr. Angela Aherrera**, Assistant Professor of Biostatistics a
 
 # Methods
 
-In this study data will be pulled from the National Health and Nutrition Examination Survey (NHANES) between 2017 and 2023. This data is specifically from the continuous surveys from 2017 to March 2020, and August 2021-2023 for a weighted total of 5.2 years. The cohort was constructed with the relevant variables (Table 1). In this study we will use the cut off of 285 dB/m for CAP to be our indication of NAFLD. A new variable will be constructed to show this cut off (NAFLDind). Another women specific variable was created. If one was experiencing menopause in our study those who were women, were above the age of 30, and have not experienced a period within a year were considered to have menopause. In this study, different models will be made across the three cohorts to determine which model is the best model to predict NAFLD and if those models differ between men and women.
+In this study data will be pulled from the National Health and Nutrition Examination Survey (NHANES) between 2017 and 2023. This data is specifically from the continuous surveys from 2017 to March 2020, and August 2021-2023 for a weighted total of 5.2 years. This project will use survey weighted logistic regression to take the weights of NHANES into account. The cohort was constructed with the relevant variables (Table 1). In this study we will use the cut off of 285 dB/m for CAP to be our indication of NAFLD (3) . A new variable will be constructed to show this cut off (NAFLDind). Another women specific variable was created. If one was experiencing menopause in our study those who were women, were above the age of 30, and have not experienced a period within a year were considered to have menopause. Non-completed data was removed this made our overall N from 4260 to 3965 which is less then 10% so this is acceptable. In this study, different models will be made across the three cohorts to determine which model is the best model to predict NAFLD and if those models differ between men and women. We would also look to see if using only independently significant factors are in the models and what type of analysis (random forest or logistic regression) be used to make a good model.
 
 ```{r}
 #installing NHANES Data
@@ -130,6 +130,7 @@ RepoData <- bind_rows(
   nhanes("RHQ_L") |> dplyr::select(all_of(repo_var))
 )
 
+#combining all
 nhanes_dataJA <- left_join(demo, BloodMetals, by = "SEQN")
 nhanes_dataJA <- left_join(nhanes_dataJA,weights, by = "SEQN")
 nhanes_dataJA <- left_join(nhanes_dataJA,liverdata, by = "SEQN")
@@ -145,44 +146,46 @@ nhanes_dataJA <- left_join(nhanes_dataJA,RepoData, by = "SEQN")
 
 ```
 
+These are all the variables that were included in the big dataset. Starred variables are used in the models
+
 Table 1: All variables uploaded from NHANES Data
 
 | Survey | Variable | SAS Label | English Text |
 |------------------|------------------|------------------|------------------|
 | DEMO | SDDSRVYR | Data release cycle | Data release cycle |
 | DEMO | RIDAGEYR | Age in years at screening | Age in years of the participant at the time of screening. Individuals 80 and over are topcoded at 80 years of age. |
-| DEMO | RIAGENDRR | Gender | Gender of the participant. |
-| DEMO | RIDRETH3 | Race/Hispanic origin w/ NH Asian | Recode of reported race and Hispanic origin information, with Non-Hispanic Asian Category |
-| DEMO | DMDEDUC2 | Education level - Adults 20+ | What is the highest grade or level of school {you have/SP has} completed or the highest degree {you have/s/he has} received? |
-| PBCD | LBXBCD | Blood cadmium (ug/L) | Blood cadmium (ug/L) |
+| DEMO | RIAGENDRR\* | Gender | Gender of the participant. |
+| DEMO | RIDRETH3\* | Race/Hispanic origin w/ NH Asian | Recode of reported race and Hispanic origin information, with Non-Hispanic Asian Category |
+| DEMO | DMDEDUC2\* | Education level - Adults 20+ | What is the highest grade or level of school {you have/SP has} completed or the highest degree {you have/s/he has} received? |
+| PBCD | LBXBCD\* | Blood cadmium (ug/L) | Blood cadmium (ug/L) |
 | PBCD | LBDBCDSI | Blood cadmium (nmol/L) | Blood cadmium (nmol/L) |
 | PBCD | LBDBCDLC | Blood cadmium comment code | Blood cadmium comment code |
-| PBCD | LBXBPB | Blood lead (ug/dL) | Blood lead (ug/dL) |
+| PBCD | LBXBPB\* | Blood lead (ug/dL) | Blood lead (ug/dL) |
 | PBCD | LBDBPBSI | Blood lead (umol/L) | Blood lead (umol/L) |
 | PBCD | LBDBPBLC | Blood lead comment code | Blood lead comment code |
-| HEPBD | LBXHBC | Hepatitis B core antibody | Hepatitis B core antibody |
-| HEPC | LBDHCI | Hepatitis C Antibody (confirmed) | Hepatitis C Antibody (confirmed) |
-| SMQ | SMQ020 | Smoked at least 100 cigarettes in life | These next questions are about cigarette smoking and other tobacco use. {Have you/Has SP} smoked at least 100 cigarettes in {your/his/her} entire life? |
+| HEPBD | LBXHBC\* | Hepatitis B core antibody | Hepatitis B core antibody |
+| HEPC | LBDHCI\* | Hepatitis C Antibody (confirmed) | Hepatitis C Antibody (confirmed) |
+| SMQ | SMQ020\* | Smoked at least 100 cigarettes in life | These next questions are about cigarette smoking and other tobacco use. {Have you/Has SP} smoked at least 100 cigarettes in {your/his/her} entire life? |
 | SMQ | SMQ621 | Cigarettes smoked in entire life | The following questions are about cigarette smoking and other tobacco use. Do not include cigars or marijuana. About how many cigarettes have you smoked in your entire life? |
-| LUX | LUXSMED |  | Median liver stiffness (E). This indicator is presented with one digit to the right of the decimal ratio (e.g. XX.X), and the units for this measure are kilopascals (kPa). |
-| LUX | LUXCAPM |  | Median controlled attenuated parameter (CAP). This indicator is presented as a whole number (e.g., XXX), and the units for this measure are decibels per meter (dB/m). |
-| ALQ | ALQ111 | Ever had a drink of any kind of alcohol | During the past 12 months, about how often did {you/SP} drink any type of alcoholic beverage? PROBE: How many days per week, per month, or per year did {you/SP} drink? |
-| ALQ | ALQ130 | Avg \# alcohol drinks/day - past 12 mos | During the past 12 months, on those days that {you/SP} drank alcoholic beverages, on the average, how many drinks did {you/he/she} have? By a drink, I mean a 12 oz. beer, a 5 oz. glass of wine, or one and a half ounces of liquor.) |
-| BMX | BMXBMI | Body Mass Index (kg/m\*\*2) | Body Mass Index (kg/m\*\*2) |
-| DIQ | DIQ010 | Doctor told you have diabetes | The next questions are about specific medical conditions. {Other than during pregnancy, {have you/has SP}/{Have you/Has SP}} ever been told by a doctor or health professional that {you have/{he/she/SP} has} diabetes or sugar diabetes? |
-| RHQ | RHQ010 | Age when first menstrual period occurred | The next series of questions are about {your/SP's} reproductive history. I will begin by asking about {your/SP's} periods or menstrual cycles. How old {were you/was SP} when {you/SP} had {your/her} first menstrual period? |
-| RHQ | RHQ060 | Age at last menstrual period | About how old {were you/was SP} when {you/SP} had {your/her} last menstrual period? |
+| LUX | LUXSMED\* | Median stiffness (E), kilopascals (kPa) | Median liver stiffness (E). This indicator is presented with one digit to the right of the decimal ratio (e.g. XX.X), and the units for this measure are kilopascals (kPa). |
+| LUX | LUXCAPM\* | CAP interquartile range (IQRc) | Median controlled attenuated parameter (CAP). This indicator is presented as a whole number (e.g., XXX), and the units for this measure are decibels per meter (dB/m). |
+| ALQ | ALQ111\* | Ever had a drink of any kind of alcohol | During the past 12 months, about how often did {you/SP} drink any type of alcoholic beverage? PROBE: How many days per week, per month, or per year did {you/SP} drink? |
+| ALQ | ALQ130\* | Avg \# alcohol drinks/day - past 12 mos | During the past 12 months, on those days that {you/SP} drank alcoholic beverages, on the average, how many drinks did {you/he/she} have? By a drink, I mean a 12 oz. beer, a 5 oz. glass of wine, or one and a half ounces of liquor.) |
+| BMX | BMXBMI\* | Body Mass Index (kg/m\*\*2) | Body Mass Index (kg/m\*\*2) |
+| DIQ | DIQ010\* | Doctor told you have diabetes | The next questions are about specific medical conditions. {Other than during pregnancy, {have you/has SP}/{Have you/Has SP}} ever been told by a doctor or health professional that {you have/{he/she/SP} has} diabetes or sugar diabetes? |
+| RHQ | RHQ010\* | Age when first menstrual period occurred | The next series of questions are about {your/SP's} reproductive history. I will begin by asking about {your/SP's} periods or menstrual cycles. How old {were you/was SP} when {you/SP} had {your/her} first menstrual period? |
+| RHQ | RHQ060\* | Age at last menstrual period | About how old {were you/was SP} when {you/SP} had {your/her} last menstrual period? |
 | TST | LBXESO | Estrone (ng/dL) | Estrone (ng/dL) |
 | TST | LBDESOSI | Estrone (pmol/L) | Estrone (pmol/L) |
 | TST | LBDESOLC | Estrone Comment Code | Estrone Comment Code |
-| TST | LBXES1 | Estrone Sulfate (pg/mL) | Estrone Sulfate (pg/mL) |
+| TST | LBXES1\* | Estrone Sulfate (pg/mL) | Estrone Sulfate (pg/mL) |
 | TST | LBDES1SI | Estrone Sulfate (pmol/L) | Estrone Sulfate (pmol/L) |
 | TST | LBDES1LC | Estrone Sulfate Comment Code | Estrone Sulfate Comment Code |
 
 As NHANES is a weighted surveys they must be applied. Weights have been added and three distinct cohorts need to be made: overall cohort, women specific, and men specific cohorts.
 
 ```{r}
-#add weights and change code
+#add weights and change code and clean variables
 clean_NHANES <- nhanes_dataJA 
 clean_NHANES <- clean_NHANES |>
   mutate(
@@ -191,33 +194,35 @@ clean_NHANES <- clean_NHANES |>
       !is.na(WTMEC2YR) ~ (2.0 / 5.2) * WTMEC2YR,
       TRUE ~ NA_real_
     ),
+    #menopause status variable
     Menopause = case_when(
       RIAGENDR == "Female" & RIDAGEYR >= 30 & RHQ060 <= 100 & (RIDAGEYR - RHQ060 >= 1) ~ 1,
       RIAGENDR == "Female" & RIDAGEYR >= 30 ~ 0,
       TRUE ~ NA_real_
     ),
+    #NAFLD status
     NAFLDindication = if_else(LUXCAPM >= 285, "Indication of Disease", "No indication of Disease"),
     NAFLDind = factor(if_else(LUXCAPM >= 285, 1, 0)),
-    CdCat = factor(if_else(LBXBCD >= 1.1, "High", "Low")),
-    PbCat = factor(if_else(LBXBPB >= 5, "High", "Low")),
+    #getting rid of I don't knows
     DMDEDUC2 = if_else(DMDEDUC2 %in% c("Don't know", "Don't Know", "Refused"), NA_character_, as.character(DMDEDUC2)),
     SMQ020 = factor(if_else(SMQ020 %in% c("Don't know", "Refused"), NA_character_, as.character(SMQ020))),
     RHQ010 = if_else(RHQ010 %in% c(777, 999), NA_real_, as.numeric(RHQ010)),
+    #defining cohort as those who were not alcoholics
     in_cohort = (
       (ALQ111 == "No" | (RIAGENDR == "Male" & ALQ130 <= 2) | (RIAGENDR == "Female" & ALQ130 <= 1)) &
+        #no Hep B or C
         (LBDHCI %in% c("Negative", "Negative Screening HCV Antibody")) &
         (LBXHBC == "Negative") &
+        #no diabietes
         (DIQ010 == "No") &
         !is.na(LUXCAPM)
     )
   )
-
-clean_NHANES<-clean_NHANES|>rename(id = SEQN, surveyyear=SDDSRVYR, gender = RIAGENDR, age = RIDAGEYR,race = RIDRETH3, Education = DMDEDUC2,
-                              BloodCadmium_ugL = LBXBCD, BloodLead_ugdL=LBXBPB,
-                              Smoke=SMQ020, BMI=BMXBMI, Diabetes=DIQ010, estronesulfate_pgmL=LBXESO, estronesulfate_ngdL=LBXES1, firstmenstration=RHQ010
+#renaming
+clean_NHANES<-clean_NHANES|>rename(id = SEQN, surveyyear=SDDSRVYR, gender = RIAGENDR, age = RIDAGEYR,race = RIDRETH3, Education = DMDEDUC2,BloodCadmium_ugL = LBXBCD, BloodLead_ugdL=LBXBPB,Smoke=SMQ020, BMI=BMXBMI, Diabetes=DIQ010, estronesulfate_pgmL=LBXESO, estronesulfate_ngdL=LBXES1, firstmenstration=RHQ010
 )
 
-#New design was maade
+#New design was made
 nhanes_designalltotal <- svydesign(
   id      = ~SDMVPSU,
   strata  = ~SDMVSTRA,
@@ -297,6 +302,7 @@ table1
 Each variable was run through a logistic regression. The variables with p values less than 0.05 were BMI, Age, Race, gender and blood cadmium levels(continous).
 
 ```{r}
+#create predictors
 predictorsall <- c(
   "age", "race", "Education", "BloodCadmium_ugL", "BloodLead_ugdL",
    "Smoke", "BMI", "Menopause", 
@@ -307,6 +313,7 @@ predictors <- c(
    "Smoke", "BMI","gender"
 )
 
+#run all variables to find what was significant with an independent p-value of 0.05
 results_all <- data.frame(Variable = character(), p_value = numeric(),stringsAsFactors = FALSE)
 
 for (x in predictors) {
@@ -328,6 +335,7 @@ results_all[results_all$p_value<=0.05, ]
 Below are two boxplots that are showing the distribution of age and BMI between those who are indicated and not indicated with the disease. This is consistent with the table.
 
 ```{r}
+#boxplot for BMI
 ggplot(
   nhanes_designall,
   aes(x = NAFLDind, y = BMI, fill = NAFLDind, weight = MEC_weight_5_2yr)
@@ -349,7 +357,7 @@ ggplot(
   theme(
     legend.position = "none",
   )
-
+#boxplot for age
 ggplot(
   nhanes_designall,
   aes(x = NAFLDind, y = age, fill = NAFLDind, weight = MEC_weight_5_2yr)
@@ -373,20 +381,16 @@ ggplot(
   )
 ```
 
-Below is the logistic regression with only the significant variables. In this model gender is significant. This justifies doing the stratification for gender. The AUC is 0.824 so it is good without too much over fitting.
+Below is the logistic regression with only the significant variables. In this model gender is significant. This justifies doing the stratification for gender. The AUC is 0.824 so it is good without too much over fitting. Gender, age, and race were all significant factors. Cadmium levels were not significant when put into the larger model.
 
 ```{r}
 #| warning: false
-#Create a logistic model with all significant 
+#Create a logistic model with all significant variables
 
 model <- svyglm(NAFLDind~BloodCadmium_ugL+age+race+gender+BMI, design = nhanes_designall, family = quasibinomial())
 summary(model)
 
-or_table <- tbl_regression(
-  model,
-  exponentiate = TRUE)
-or_table
-
+#run training
 
 train_all<- nhanes_designall$variables|>
   mutate(
@@ -395,7 +399,7 @@ train_all<- nhanes_designall$variables|>
     case_wts = importance_weights(norm_weight)
   )|>
   dplyr::select(-MEC_weight_5_2yr, -norm_weight,-BloodLead_ugdL,-Education,-Smoke)
-
+#above removes non-significant variables
 
 train_all$pred_prob <- as.numeric(predict(model, type = "response"))
 train_all$pred_class <- factor(ifelse(train_all$pred_prob >= 0.5, 1, 0), levels = c(0, 1))
@@ -418,13 +422,13 @@ train_all_preds <- train_all |>
     predict(lr_all_fit, new_data = train_all, type = "prob"),
     predict(lr_all_fit, new_data = train_all, type = "class")
   )
+tbl_regression( lr_all_fit, exponentiate = TRUE,conf.int = TRUE)
 
 roc_auc(train_all_preds, truth = NAFLDind, .pred_1, case_weights = case_wts, event_level = "second")
 
 
-tbl_regression( lr_all_fit, exponentiate = TRUE,conf.int = TRUE)
 
-#plot
+#plot roc curve
 roc_curve(
   train_all_preds,
   truth = NAFLDind,
@@ -479,10 +483,9 @@ train_all_preds <- train_all |>
     predict(lr_all_fit, new_data = train_all, type = "class")
   )
 
+#tbl_regression( lr_all_fit, exponentiate = TRUE,conf.int = TRUE)
+#ROC AUC estimates
 roc_auc(train_all_preds, truth = NAFLDind, .pred_1, case_weights = case_wts, event_level = "second")
-
-
-tbl_regression( lr_all_fit, exponentiate = TRUE,conf.int = TRUE)
 
 #plot
 roc_curve(
@@ -504,7 +507,7 @@ roc_curve(
 The random forest was also done for our significant variables. The AUC is 0.992 which is very good but may have over fitting.
 
 ```{r}
-#do Random Forest selected
+#do Random Forest selected variables
 randomforestspecifications <- rand_forest(trees = 250, mtry=5, 
                                           )|>
   set_engine("ranger", importance = "impurity") |>
@@ -524,12 +527,10 @@ train_all_preds <- train_all |>
     predict(rfall_fit, new_data = train_all, type = "class")
   )
 
+#ROC estimate
 roc_auc(train_all_preds, truth = NAFLDind, .pred_1, case_weights = case_wts, event_level = "second")
 
-
-#tbl_regression( rfall_fit, exponentiate = TRUE,conf.int = TRUE)
-
-#plot
+#plot ROC curve
 roc_curve(
   train_all_preds,
   truth = NAFLDind,
@@ -595,16 +596,14 @@ table2
 Each variable was run through a logistic regression. The variables with p values less than 0.05 were BMI, Age, Race, First menstruation age, and menopause status. However age and menopause are co-linear so age is removed.
 
 ```{r}
+#predictors for women using specifically things for weighted surveys
 predictorsall <- c(
   "age", "race", "Education", "BloodCadmium_ugL", "BloodLead_ugdL",
   "Smoke", "BMI", "Menopause", 
   "firstmenstration", "estronesulfate_pgmL"
 )
-predictors <- c(
-  "age", "race", "Education", "BloodCadmium_ugL", "BloodLead_ugdL",
-  "Smoke", "BMI","gender"
-)
 
+#create new dataframe for women
 results_all <- data.frame(Variable = character(), p_value = numeric(),stringsAsFactors = FALSE)
 
 for (x in predictorsall) {
@@ -628,6 +627,7 @@ results_all[results_all$p_value<=0.05, ]
 Below is a box plot that shows the distribution of first menstruation age between those who are indicated and not indicated with the disease among women. This is consistent with the table.
 
 ```{r}
+#Distrubution between menstruation age and NAFLD
 ggplot(
   cohortwoman,
   aes(x = NAFLDind, y = firstmenstration, fill = NAFLDind, weight = MEC_weight_5_2yr)
@@ -652,12 +652,17 @@ ggplot(
 
 ```
 
-Below is the logistic regression with only the significant variables. The AUC is 0.822 so it is good without too much over fitting.
+Below is the logistic regression with only the significant variables. We found that age and menopause were highly associated there for age was removed as we wisht to preserve women specific variables. All of our independently significant variables continued to be significant. The OR for BMI and NAFLD among women was 1.26. The AUC is 0.822 so it is good without too much over fitting.
 
 ```{r}
 #| warning: false
 #Create a logistic model with all significant 
-#age removed due to collinarity with menopause
+#age removed due to its association with menopause, The p-value is 2.2e-16 which is that the two variables are very related. We want to preserve the women specific factors
+
+svyranktest(age ~ Menopause, design = cohortwoman, test = "wilcoxon")
+
+#survey weighted logistic regression
+
 model <- svyglm(NAFLDind~race+BMI+firstmenstration+Menopause, design = cohortwoman, family = quasibinomial())
 summary(model)
 
@@ -665,6 +670,7 @@ or_table <- tbl_regression(model, exponentiate = TRUE)
 #or_table
 
 
+#training variable
 train_women<- cohortwoman$variables|>
   mutate(
     NAFLDind = as.factor(NAFLDind),
@@ -672,7 +678,7 @@ train_women<- cohortwoman$variables|>
     case_wts = importance_weights(norm_weight)
   )|>
   dplyr::select(-MEC_weight_5_2yr, -norm_weight,-BloodLead_ugdL,-Education,-Smoke,-BloodCadmium_ugL,-estronesulfate_pgmL,-age)
-
+#removing all not signifcant
 
 train_women$pred_prob <- as.numeric(predict(model, type = "response"))
 train_women$pred_class <- factor(ifelse(train_women$pred_prob >= 0.5, 1, 0), levels = c(0, 1))
@@ -696,12 +702,12 @@ train_women_preds <- train_women |>
     predict(lr_women_fit, new_data = train_women, type = "class")
   )
 
+tbl_regression( lr_women_fit, exponentiate = TRUE,conf.int = TRUE)
+
 roc_auc(train_women_preds, truth = NAFLDind, .pred_1, case_weights = case_wts, event_level = "second")
 
 
-tbl_regression( lr_women_fit, exponentiate = TRUE,conf.int = TRUE)
-
-#plot
+#plot ROC Curve
 roc_curve(
   train_women_preds,
   truth = NAFLDind,
@@ -722,9 +728,7 @@ Below is the logistic regression with only all variables. The AUC is 0.825 so it
 
 ```{r}
 #| warning: false
-#Create a logistic model with all variables 
-#age removed due to collinarity with menopause
-
+#Create a survey weighted logistic model with all variables 
 
 train_women<- cohortwoman$variables|>
   mutate(
@@ -757,12 +761,12 @@ train_women_preds <- train_women |>
     predict(lr_women_fit, new_data = train_women, type = "class")
   )
 
+#tbl_regression( lr_women_fit, exponentiate = TRUE,conf.int = TRUE)
+
+#ROC AUC estimate
 roc_auc(train_women_preds, truth = NAFLDind, .pred_1, case_weights = case_wts, event_level = "second")
 
-
-tbl_regression( lr_women_fit, exponentiate = TRUE,conf.int = TRUE)
-
-#plot
+#plot ROC
 roc_curve(
   train_women_preds,
   truth = NAFLDind,
@@ -782,7 +786,8 @@ The random forest was also done for our significant variables. The AUC is 0.972 
 
 ```{r}
 #| warning: false
-#do Random Forest women
+#do Random Forest women with significant variables
+
 randomforestspecifications <- rand_forest(trees = 250, mtry=5, 
 )|>
   set_engine("ranger", importance = "impurity") |>
@@ -801,13 +806,10 @@ train_women_preds <- train_women |>
     predict(rfwoman_fit, new_data = train_women, type = "prob"),
     predict(rfwoman_fit, new_data = train_women, type = "class")
   )
-
+#ROC estimate
 roc_auc(train_women_preds, truth = NAFLDind, .pred_1, case_weights = case_wts, event_level = "second")
 
-
-#tbl_regression( rfall_fit, exponentiate = TRUE,conf.int = TRUE)
-
-#plot
+#plot ROC curve
 roc_curve(
   train_women_preds,
   truth = NAFLDind,
@@ -871,6 +873,7 @@ Each variable was run through a logistic regression. The variables with p values
 
 ```{r}
 
+#predictors for Men 
 predictors <- c(
   "age", "race", "Education", "BloodCadmium_ugL", "BloodLead_ugdL",
   "Smoke", "BMI"
@@ -899,6 +902,7 @@ results_men[results_men$p_value<=0.05, ]
 Below are a box plots that shows the distribution of BMI and Blood Cadmium levels between those who are indicated and not indicated with the disease among men. This is consistent with the table.
 
 ```{r}
+#Box plots looking at NAFLD incidence and BMI
 ggplot(
   cohortman,
   aes(x = NAFLDind, y = BMI, fill = NAFLDind, weight = MEC_weight_5_2yr)
@@ -920,7 +924,7 @@ ggplot(
   theme(
     legend.position = "none",
   )
-
+#Box plots looking at NAFLD incidence and Blood Cadmium Levels
 ggplot(
   cohortwoman,
   aes(x = NAFLDind, y = BloodCadmium_ugL, fill = NAFLDind, weight = MEC_weight_5_2yr)
@@ -944,19 +948,14 @@ ggplot(
   )
 ```
 
-Below is the logistic regression with only the significant variables. The AUC is 0.837 so it is good without too much over fitting. This is slightly worse then both the female only and overall models.
+Below is the logistic regression with only the significant variables. The AUC is 0.837 so it is good without too much over fitting. This is slightly bettwe then both the female only and overall models. However, almost none of the factors that were significant independently were significant now. This is an interesting issue with only some races being significant. While the ROC is higher the variables are less significant.
 
 ```{r}
 #| warning: false
-#Create a logistic model with all significant 
-#age removed due to collinarity with menopause
+#Create a survey weighted logistic model with all significant 
+
 model <- svyglm(NAFLDind~BMI+age+BloodCadmium_ugL+Education, design = cohortman, family = quasibinomial())
 summary(model)
-
-or_table <- tbl_regression(
-  model,
-  exponentiate = TRUE)
-or_table
 
 
 train_men<- cohortman$variables|>
@@ -966,7 +965,7 @@ train_men<- cohortman$variables|>
     case_wts = importance_weights(norm_weight)
   )|>
   dplyr::select(-MEC_weight_5_2yr, -norm_weight,-BloodLead_ugdL,-Smoke)
-
+#removed nonsignificant variables
 
 train_men$pred_prob <- as.numeric(predict(model, type = "response"))
 train_men$pred_class <- factor(ifelse(train_men$pred_prob >= 0.5, 1, 0), levels = c(0, 1))
@@ -990,12 +989,15 @@ train_men_preds <- train_men |>
     predict(lr_men_fit, new_data = train_men, type = "class")
   )
 
+tbl_regression( lr_men_fit, exponentiate = TRUE,conf.int = TRUE)
+
+#ROC estimates
 roc_auc(train_men_preds, truth = NAFLDind, .pred_1, case_weights = case_wts, event_level = "second")
 
 
-tbl_regression( lr_men_fit, exponentiate = TRUE,conf.int = TRUE)
 
-#plot
+
+#plot ROC curve
 roc_curve(
   train_men_preds,
   truth = NAFLDind,
@@ -1015,8 +1017,7 @@ Below is the logistic regression with all variables. The AUC is 0.837 so it is g
 
 ```{r}
 #| warning: false
-#Create a logistic model with all  
-
+#Create a logistic model with all 
 
 train_men<- cohortman$variables|>
   mutate(
@@ -1049,10 +1050,11 @@ train_men_preds <- train_men |>
     predict(lr_men_fit, new_data = train_men, type = "class")
   )
 
+
+#tbl_regression( lr_men_fit, exponentiate = TRUE,conf.int = TRUE)
+
+#ROC estimates
 roc_auc(train_men_preds, truth = NAFLDind, .pred_1, case_weights = case_wts, event_level = "second")
-
-
-tbl_regression( lr_men_fit, exponentiate = TRUE,conf.int = TRUE)
 
 #plot
 roc_curve(
@@ -1074,7 +1076,7 @@ The random forest was also done for our significant variables. The AUC is 0.989 
 
 ```{r}
 #| warning: false
-#do Random Forest men
+#do Random Forest just for men
 randomforestspecifications <- rand_forest(trees = 250, mtry=5, 
 )|>
   set_engine("ranger", importance = "impurity") |>
@@ -1094,12 +1096,10 @@ train_men_preds <- train_men |>
     predict(rfman_fit, new_data = train_men, type = "class")
   )
 
+#ROC estimates
 roc_auc(train_men_preds, truth = NAFLDind, .pred_1, case_weights = case_wts, event_level = "second")
 
-
-#tbl_regression( rfall_fit, exponentiate = TRUE,conf.int = TRUE)
-
-#plot
+#plot ROC
 roc_curve(
   train_men_preds,
   truth = NAFLDind,
@@ -1117,7 +1117,7 @@ roc_curve(
 
 # Conclusion
 
-This study found that it is important to stratify gender when looking at non-alcoholic fatty liver disease. As the literature suggests there are different factors between males and females when it comes to the diagnosis and factors that majorly concern the development of the disease. In this study we found that overall, the main factors that were associated with the disease were BMI, age, race, gender, and blood cadmium levels. For women the major factors were BMI, age at first menstruation, menopause status, and race. For men the major factors were BMI, blood cadmium levels, age, and education. In all the models BMI and age (which is not included from women as it is highly correlated with menopause status) were significant in all cohorts. However, education was a men only significant variable, and blood cadmium levels were not significant to women. Women only factors such as menstruation age and menopause status were very significant to the population. Overall, a random forest plot had the best ROC-AUC for all the cohorts with all of them being over 0.97 but maybe over fitted. Therefore, the logistic regression with all variables is the best model with ROC-AUC in the 0.80-0.87 range and are usually slightly better (within 0.01) then only using the significant variables. As this is a weighted NHANES study, we can generalize these models to the US civilian non institutionalized population.
+This study found that it is important to stratify gender when looking at non-alcoholic fatty liver disease. As the literature suggests there are different factors between males and females when it comes to the diagnosis and factors that majorly concern the development of the disease. In this study we found that overall, the main factors that were associated with the disease were BMI, age, race, gender, and blood cadmium levels. For women the major factors were BMI, age at first menstruation, menopause status, and race. For men the major factors were BMI, blood cadmium levels, age, and education. In all the models BMI and age (which is not included from women as it is highly correlated with menopause status) were significant in all cohorts. However, education was a men only significant variable, and blood cadmium levels were not significant to women. Women only factors such as menstruation age and menopause status were very significant to the population. Overall, a random forest plot had the best ROC-AUC for all the cohorts with all of them being over 0.97 but maybe over fitted. Therefore, the logistic regression with all variables is the best model with ROC-AUC in the 0.80-0.87 range and are usually slightly better (within 0.05) then only using the significant variables. As this is a weighted NHANES study, we can generalize these models to the US civilian non institutionalized population.
 
 # References
 
