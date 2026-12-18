@@ -151,7 +151,7 @@ These are all the variables that were included in the big dataset. Starred varia
 Table 1: All variables uploaded from NHANES Data
 
 | Survey | Variable | SAS Label | English Text |
-|------------------|------------------|------------------|------------------|
+|----|----|----|----|
 | DEMO | SDDSRVYR | Data release cycle | Data release cycle |
 | DEMO | RIDAGEYR | Age in years at screening | Age in years of the participant at the time of screening. Individuals 80 and over are topcoded at 80 years of age. |
 | DEMO | RIAGENDRR\* | Gender | Gender of the participant. |
